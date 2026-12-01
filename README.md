@@ -67,11 +67,11 @@ Options: `--jornadas 4 8` restricts the jornadas with rotation data, `--sims 200
 ## Publishing with GitHub Pages
 
 ```
-git remote add origin https://github.com/<user>/futifics.git
+git remote add origin https://github.com/ivancasanovaas/futifics.git
 git push -u origin main
 ```
 
-Replace `<user>` here and in the citation below with the GitHub account name. On GitHub, go to Settings, then Pages, and choose the `main` branch and the `/ (root)` folder. The page is then served at `https://<user>.github.io/futifics/`, and `index.html` redirects to the analysis. The `.nojekyll` file tells GitHub Pages to serve the files as they are.
+Replace `ivancasanovaas` here and in the citation below with the GitHub account name. On GitHub, go to Settings, then Pages, and choose the `main` branch and the `/ (root)` folder. The page is then served at `https://ivancasanovaas.github.io/futifics/`, and `index.html` redirects to the analysis. The `.nojekyll` file tells GitHub Pages to serve the files as they are.
 
 ## Data availability and privacy
 
@@ -93,4 +93,4 @@ Creative Commons does not recommend its licenses for software. If you want the c
 
 © 2026 Ivan Casanovas Rodríguez
 
-To cite: Casanovas Rodríguez, I. (2026). *futifics: analysis of goals, assists and rotations of UNIÓ FS MARTORELL Senior A* [Source code and documentation]. https://github.com/<user>/futifics
+To cite: Casanovas Rodríguez, I. (2026). *futifics: analysis of goals, assists and rotations of UNIÓ FS MARTORELL Senior A* [Source code and documentation]. https://github.com/ivancasanovaas/futifics
