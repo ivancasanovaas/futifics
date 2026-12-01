@@ -1,0 +1,26 @@
+# Private data: never commit
+*.xlsx
+fotos/
+fotos*.json
+datos*.json
+/*.jpg
+/*.jpeg
+/*.png
+
+# Generated figures and old local folders
+figuras/
+htmls/
+generador/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Tools and editors
+.superpowers/
+.DS_Store
+.idea/
+.vscode/
+*.swp

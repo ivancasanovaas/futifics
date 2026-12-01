@@ -1,0 +1,13 @@
+# Generator (generator/generate_site.py)
+numpy
+scipy
+openpyxl
+cryptography
+
+# Face crops (generator/crop_faces.py)
+opencv-python
+pillow
+
+# Tests (tests/)
+pytest
+playwright
