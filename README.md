@@ -1,6 +1,6 @@
 # futifics
 
-Analysis of the goals, assists and rotations of UNIÓ FS MARTORELL Senior A (futsal), season 2026/27, published as a single static web page. The page lets coaches and players explore who plays with whom and how that relates to goals, with the jornada selector at the top driving every section. It is available in Catalan, Spanish and English.
+Analysis of the goals, assists and rotations of UNIÓ FS MARTORELL Senior A (futsal), season 2026/27, published as a [web page](https://ivancasanovaas.github.io/futifics/ufsm_senior_2627.html). The page lets coaches and players explore who plays with whom and how that relates to goals, with the jornada selector at the top driving every section. It is available in Catalan, Spanish and English.
 
 The player data (names, photographs, goals, rotations) is encrypted inside the page. This repository contains the page, the code that generates it and the documentation. It does not contain the original data.
 
