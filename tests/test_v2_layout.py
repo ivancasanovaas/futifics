@@ -25,9 +25,9 @@ ROT = [j["id"] for j in D["jornadas"]]
 HAS_GC = sorted(set(ROT) | {"J%d" % g["jornada"] for g in D["goals"] if g["tipo"] == "contra"}, key=lambda j: int(j[1:]))
 N_ROT = sum(1 for j in D["jornadas"] for h in j["halves"] for rs in h["players"].values() for r in rs if r["status"] == "ok")
 
-ORDER = ["s-summary", "s-timeline", "s-dist", "s-net", "s-signed", "s-ga"]
-S2 = {"ca": "2 · Línies temporals per jornada", "es": "2 · Líneas temporales por jornada", "en": "2 · Timelines by matchday"}
-NUM = {"s-net": "4 · ", "s-signed": "5 · ", "s-ga": "6 · "}
+ORDER = ["s-squad", "s-summary", "s-timeline", "s-time", "s-goals"]
+S2 = {"ca": "Línia temporal dels partits", "es": "Línea temporal de los partidos", "en": "Match timeline"}
+SUB = {"s-dist": "s-time", "s-net": "s-time", "s-goaltab": "s-goals", "s-ga": "s-goals", "s-signed": "s-goals", "s-best": "s-goals"}   # subsection -> section
 fails = []
 
 
@@ -69,55 +69,57 @@ with sync_playwright() as p:
         check([c[0] for c in chips if c[1]] == NOROT and all(c[2] for c in chips if c[1]) and not any(c[2] for c in chips if not c[1]),
               f"[{lang}] marca «sin rotaciones» en {[c[0] for c in chips if c[1]]}")
         check(all(c[3] for c in chips), f"[{lang}] por defecto (Totes) todas seleccionadas")
-        check(pg.locator("#jInfo .match").count() == len(ALL_IDS), f"[{lang}] el resumen muestra fecha y rival de las {len(ALL_IDS)} jornadas")
+        check(pg.locator("#jInfo").count() == 0 and pg.locator("#mstats").count() == 0, f"[{lang}] the summary has no date/opponent boxes and no match statistics")
+        heads = pg.eval_on_selector_all("#ptable thead th", "t => t.map(x => x.textContent)")
+        check(len(heads) == 9 and heads[2] in ("PJ", "GP"), f"[{lang}] table columns: {heads}")
         note = pg.inner_text("#sumNoRot").split(". ")[0]   # the first sentence: jornadas without rotations
         check(all(j in note for j in NOROT) and not any(j in note for j in ROT), f"[{lang}] el resumen nombra las jornadas sin rotaciones: {note!r}")
         # ---- section 2 ----
         h2 = pg.inner_text("#s-timeline > h2").strip()
-        check(h2.startswith(S2[lang]), f"[{lang}] título del apartado 2: {h2!r}")
+        check(h2.upper().startswith(S2[lang].upper()), f"[{lang}] título del apartado 2: {h2!r}")
         ps = panels(pg)
         check([x[0] for x in ps] == ROT, f"[{lang}] un panel por jornada con rotaciones: {ps}")
-        check([x[2] for x in ps] == ROT, f"[{lang}] la cabecera del panel solo muestra la jornada")
+        check([x[2].split()[0] for x in ps] == [j[1:] for j in ROT] and all(len(x[2].split()) > 1 for x in ps), f"[{lang}] panel header: matchday number, then the opponent {[x[2] for x in ps]}")
+        order = pg.eval_on_selector_all("#s-goals > .subsec", "ss => ss.map(s => s.id)")
+        check(order == ["s-goaltab", "s-ga", "s-signed", "s-best"], f"[{lang}] goals section order: {order}")
         # ---- section 3 ----
         scope = pg.inner_text("#distScope")
         check(all(j in scope for j in ROT) and not any(j in scope for j in NOROT), f"[{lang}] el apartado 3 nombra {ROT}: {scope!r}")
         # ---- order ----
-        ids = pg.eval_on_selector_all("main > section", "ss => ss.map(s => s.id)")
+        ids = pg.eval_on_selector_all("main > section:not(#s-results)", "ss => ss.map(s => s.id)")
         check(ids == ORDER, f"[{lang}] apartados en orden {ids}")
-        h2s = pg.eval_on_selector_all("main > section > h2", "hs => hs.map(h => h.innerText.trim())")
-        check(all(h.startswith(f"{i} · ") for i, h in enumerate(h2s, 1)), f"[{lang}] títulos numerados 1-6: {h2s}")
-        links = pg.eval_on_selector_all("#toc a", "as => as.map(a => [a.getAttribute('href'), a.innerText.trim()])")
-        check([h for h, _ in links] == ["#" + s for s in ORDER] and all(tx.startswith(f"{i} · ") for i, (_, tx) in enumerate(links, 1)),
+        h2s = pg.eval_on_selector_all("main > section:not(#s-results) > h2", "hs => hs.map(h => h.innerText.trim())")
+        check(len(h2s) == len(ORDER) and not any(h[:1].isdigit() for h in h2s), f"[{lang}] titles without numbers: {h2s}")
+        links = pg.eval_on_selector_all("#toc a:not([href='#s-results'])", "as => as.map(a => [a.getAttribute('href'), a.innerText.trim()])")
+        check([h for h, _ in links] == ["#" + s for s in ORDER] and not any(tx[:1].isdigit() for _, tx in links),
               f"[{lang}] índice en el mismo orden y numeración: {links}")
-        for sid, n in NUM.items():
-            check(pg.inner_text(f"#{sid} > h2").strip().startswith(n), f"[{lang}] #{sid} empieza por {n!r}")
+        for sub, sec in SUB.items():
+            check(pg.evaluate(f"document.getElementById('{sub}').closest('section').id") == sec, f"[{lang}] #{sub} is inside #{sec}")
     check(pg.evaluate("[...window.__missing]") == [], f"sin claves sin traducción: {pg.evaluate('[...window.__missing]')}")
 
     pg.click('#langSel button[data-lang="ca"]'); pg.wait_for_timeout(300)
 
     # ---- panels: open by default and toggled independently ----
     select(pg, ["J4"])
-    check(panels(pg) == [["J4", True, "J4"]], f"una sola jornada: panel abierto {panels(pg)}")
+    check([x[:2] for x in panels(pg)] == [["J4", False]], f"one jornada: panel closed {panels(pg)}")
     select(pg, ["J4", "J8"])
     ps = panels(pg)
-    check([x[1] for x in ps] == [False, True], f"varias jornadas: solo la más reciente abierta {ps}")
-    check(not any(w in pg.inner_text("#timeline") for j in D["allJ"] if j["id"] in ROT for w in (j["dia"], j["rival"]) if w),
-          "dentro de los paneles no hay fecha ni rival")
+    check([x[1] for x in ps] == [False, False], f"several jornadas: all closed {ps}")
+    pg.click('#timeline details[data-j="J8"] > summary'); pg.wait_for_timeout(150)
     pg.click('#timeline details[data-j="J4"] > summary'); pg.wait_for_timeout(150)
     check([x[1] for x in panels(pg)] == [True, True], "abrir J4 no cierra J8")
     pg.click('#timeline details[data-j="J8"] > summary'); pg.wait_for_timeout(150)
     check([x[1] for x in panels(pg)] == [True, False], "cerrar J8 no cierra J4")
-    pg.click("#pChips .chip >> nth=0"); pg.wait_for_timeout(250)
+    pg.click('#halfSel button[data-h="1"]'); pg.wait_for_timeout(250)
     check([x[1] for x in panels(pg)] == [True, False], "el estado de los paneles se mantiene al tocar otros controles")
     check(pg.locator('#timeline details[data-j="J4"] svg').count() == 1, "el panel J4 tiene su línea temporal")
-    pg.click("#pAll"); pg.wait_for_timeout(250)
+    pg.click('#halfSel button[data-h="both"]'); pg.wait_for_timeout(250)
 
     # ---- J2 only: notice ----
     select(pg, ["J2"])
     tl = pg.inner_text("#timeline")
     check(pg.locator("#timeline details").count() == 0 and "J2" in tl, f"solo J2: aviso en el apartado 2 {tl!r}")
     check("J2" in pg.inner_text("#sumNoRot"), "solo J2: el resumen lo indica")
-    check(pg.locator("#jInfo .match").count() == 1, "solo J2: tarjeta de fecha y rival")
 
     # ---- section 3 independent of the selector ----
     counts = {}
@@ -139,53 +141,24 @@ with sync_playwright() as p:
         d.click()
     pg.wait_for_timeout(150)
     check(not any(x[1] for x in panels(pg)), "todos los paneles cerrados")
-    kp = pg.inner_text("#kpis")
+    kp = pg.inner_text("#ptable")
     select(pg, ["J8"]); pg.wait_for_timeout(150)
-    check(pg.inner_text("#kpis") != kp, "con los paneles cerrados el selector de jornadas sigue actualizando el resumen")
-    pg.click("#pChips .chip >> nth=0"); pg.wait_for_timeout(200)
-    check(pg.locator("#ptable tbody tr").count() == 1, "con los paneles cerrados el filtro de jugadores sigue funcionando")
-    pg.click("#pAll"); pg.wait_for_timeout(200)
+    check(pg.inner_text("#ptable") != kp, "con los paneles cerrados el selector de jornadas sigue actualizando el resumen")
     select(pg, ["J4", "J8"])
     pg.click('#timeline details[data-j="J4"] > summary'); pg.wait_for_timeout(200)
     w = pg.evaluate("document.querySelector('#timeline details[data-j=\"J4\"] svg').getBoundingClientRect().width")
     check(w > 900, f"un panel abierto después tiene el ancho completo ({w:.0f} px)")
 
-    # ---- goals against only where they were recorded ----
-    def goals_kpi():
-        return pg.eval_on_selector("#kpis .kpi:last-child", "k => [k.querySelector('b').innerText, k.querySelector('small')?.innerText || '']")
-    gf = lambda js: sum(1 for g in D["goals"] if g["tipo"] == "favor" and "J%d" % g["jornada"] in js)
-    gc = lambda js: sum(1 for g in D["goals"] if g["tipo"] == "contra" and "J%d" % g["jornada"] in js)
+    # ---- goals against only where they were recorded: the note says so; no KPI cards ----
     pg.click("#jAll"); pg.wait_for_timeout(250)
-    v, sub = goals_kpi()
-    check(v == f"{gf(ALL_IDS)} – {gc(HAS_GC)}" and all(j in sub for j in HAS_GC) and not any(j in sub for j in NOROT),
-          f"totes: GC comptats només a {HAS_GC}, i el subtítol ho diu: {v!r} / {sub!r}")
+    check(pg.locator("#kpis").count() == 0, "section 1 has no summary cards")
     note = pg.inner_text("#sumNoRot")
     check("en contra només consten a " + ", ".join(HAS_GC) in note, f"totes: la nota diu on consten els GC: {note!r}")
-    select(pg, ["J2"])
-    v, sub = goals_kpi()
-    check(v == f"{gf(['J2'])} – —" and sub != "", f"només J2: GC «—» i no «0»: {v!r} / {sub!r}")
     select(pg, ["J4", "J8"])
-    v, sub = goals_kpi()
-    check(v == f"{gf(ROT)} – {gc(ROT)}" and sub == "" and pg.inner_text("#sumNoRot") == "", f"J4+J8: marcador sense avisos {v!r}")
-    for lang, word in (("es", "todas las jornadas"), ("en", "all selected")):
-        pg.click(f'#langSel button[data-lang="{lang}"]'); pg.wait_for_timeout(200)
-        check(word in pg.inner_text("#kpis .kpi:last-child span"), f"[{lang}] l'etiqueta dels gols diu que cobreix totes les jornades")
-    pg.click('#langSel button[data-lang="ca"]'); pg.wait_for_timeout(200)
-    check("totes les jornades" in pg.inner_text("#kpis .kpi:last-child span"), "[ca] l'etiqueta dels gols diu que cobreix totes les jornades")
+    check(pg.inner_text("#sumNoRot") == "", "J4+J8: no note")
 
-    # ---- the player filter is not lost when no selected jornada has rotations ----
-    pg.click("#pChips .chip >> nth=0"); pg.wait_for_timeout(200)
-    one = pg.locator("#distAll .pt").count()
-    sel_txt = pg.inner_text("#pChips .chip.on")
-    select(pg, ["J2"])
-    check(pg.locator("#pChips .chip").count() > 0 and pg.locator("#pChips .chip.on").count() == 1, "només J2: els xips de jugadors es mantenen, amb la selecció")
-    check(pg.locator("#distAll .pt").count() == one < N_ROT, f"només J2: l'apartat 3 continua filtrat ({one})")
-    check(pg.locator("#ptable .empty").count() == 1, "només J2: la taula del resum avisa que el jugador no té dades")
-    select(pg, ["J4", "J8"])
-    check(pg.locator("#pChips .chip.on").count() == 1 and pg.inner_text("#pChips .chip.on") == sel_txt, "tornant a J4+J8 es recupera la selecció de jugadors")
-    check(pg.locator("#ptable tbody tr").count() == 1, "J4+J8: la taula torna a mostrar el jugador triat")
-    pg.click("#pAll"); pg.wait_for_timeout(200)
 
+    check(not pg.is_visible("#pRow") and pg.locator(".page-title").count() == 0, "no player chips and no page title")
     check(not errs, f"sin errores de consola: {errs}")
 
     # ---- screenshot: sections 1-2 with J4 and J8 ----

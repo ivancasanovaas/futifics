@@ -87,6 +87,8 @@ def build_signed(jornada, goals, half=1200):
             item["subIn"] = sorted((d for d, entra, _ in rot[h] if entra == c), key=int)
             if len(on) != 5:
                 item["ambiguous"] = "count"
+            elif g.get("conflict"):           # the source's own five disagrees with its substitution log
+                item["ambiguous"] = "conflict"
             else:
                 N[g["tipo"]] += 1
                 for par in combinations(on, 2):

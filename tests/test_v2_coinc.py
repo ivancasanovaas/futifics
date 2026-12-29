@@ -224,32 +224,7 @@ with sync_playwright() as p:
     check(dbg(pg)["stats"]["edges"] != before["edges"], "el panel cambia con la vista")
     pg.click('#cnView button[data-v="all"]'); set_q(pg, "0,05")
 
-    # player filter: "selected only" = BH over the pairs of the nodes shown
-    pg.click("#pChips .chip >> nth=1"); pg.click("#pChips .chip >> nth=2"); pg.click("#pChips .chip >> nth=3"); pg.wait_for_timeout(150)
-    hl = dbg(pg)
-    pg.click('#netMode button[data-m="only"]'); pg.wait_for_timeout(200)
-    on = dbg(pg)
-    sel = set(pg.evaluate("[...document.querySelectorAll('#pChips .chip.on b')].map(b => +b.innerText)")) - GK
-    nodes_gk = {d for d in c["players"] if d not in GK}
-    m = len([x for x in c["pairs"] if x["i"] in nodes_gk and x["j"] in nodes_gk and x["sd"] > 0])
-    mS = len([x for x in on["shown"]])
-    check(len(hl["nodes"]) > len(on["nodes"]) and set(on["nodes"]) == sel and on["famSize"] == hl["famSize"] == m and mS < m,
-          f"Only selected: {len(on['nodes'])} nodes drawn, family unchanged ({m} pairs)")
-    # I1: the classes do not depend on the player filter (J8, players 7 and 14)
-    select(pg, ["J8"]); pg.click("#pAll"); pg.wait_for_timeout(150)
-    pg.click('#netMode button[data-m="hl"]'); pg.wait_for_timeout(150)
-    for d in (7, 14):
-        pg.click(f'#pChips .chip:has(b:text-is("{d}"))')
-    pg.wait_for_timeout(150)
-    off = dbg(pg)
-    pg.click('#netMode button[data-m="only"]'); pg.wait_for_timeout(200)
-    on2 = dbg(pg)
-    cl = lambda d_: {(a, b): (c_, q_) for a, b, c_, q_ in d_["shown"]}
-    check(on2["famSize"] == off["famSize"] and on2["stats"]["m"] == off["stats"]["m"] > 1 and set(on2["nodes"]) == {7, 14}
-          and cl(on2) == {k: v for k, v in cl(off).items() if k == (7, 14)} and cl(on2).get((7, 14), (None,))[0] == cl(off)[(7, 14)][0]
-          and (on2["stats"]["above"], on2["stats"]["below"]) == (off["stats"]["above"], off["stats"]["below"]),
-          f"Only selected: classes and family size ({off['famSize']}) identical on/off for J8 players 7 and 14")
-    pg.click('#netMode button[data-m="hl"]'); pg.click("#pAll"); select(pg, ["J4", "J8"]); pg.wait_for_timeout(200)
+    select(pg, ["J4", "J8"]); pg.wait_for_timeout(200)
 
     # ---------- model text ----------
     for lang, words in (("ca", ["tram", "porter", "J4", "168", "Benjamini", "dues cues"]),
@@ -357,6 +332,7 @@ with sync_playwright() as p:
     m = b.new_page(viewport={"width": 390, "height": 844})
     m.on("pageerror", lambda e: errs.append(str(e)))
     m.goto("file://" + OUT); m.fill("#pw", PW); m.click("#go"); m.wait_for_timeout(3000)
+    m.click("#jAll"); m.wait_for_timeout(300)   # the page starts with no jornada selected
     m.locator("#s-net").scroll_into_view_if_needed(); m.wait_for_timeout(300)
     sw = m.evaluate("document.documentElement.scrollWidth")
     check(sw <= 390, f"390 px: sin desbordamiento horizontal ({sw})")

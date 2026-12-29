@@ -129,9 +129,11 @@ with sync_playwright() as p:
 
     # ---------- no chips of its own; the header drives it ----------
     check(pg.locator("#gaChips, #gaAll, #gaNone").count() == 0, "el apartado 6 ya no tiene chips de jornada propios")
+    check(dbg(pg)["sel"] == [], f"initial state: no jornada selected ({dbg(pg)['sel']})")
+    pg.click("#jAll"); pg.wait_for_timeout(300)
     d = dbg(pg)
     check(d["sel"] == ALL_IDS and d["view"] == "raw" and d["gk"] is True and d["bg"] is True,
-          f"estado inicial: todas las jornadas, en bruto, con porteros y fondo ({d['sel']}, {d['view']}, {d['gk']}, {d['bg']})")
+          f"after «Totes»: every jornada, raw, con porteros y fondo ({d['sel']}, {d['view']}, {d['gk']}, {d['bg']})")
     kp = [pg.inner_text(f"#{i}") for i in ("gaKGoals", "gaKAssisted", "gaKSolo", "gaKLinks")]
     check(kp == ["34", "28", "6", "21"], f"J1–J8 = antigua vista «todas»: {kp}")
 
@@ -220,10 +222,8 @@ with sync_playwright() as p:
     check(lg40 != lgr and "40" in lg40 and "40" not in lgr, "leyenda distinta en bruto y por 40 min")
     check(all("×" in s for s in labr) and not any("×" in s for s in lab40), f"etiquetas de flecha distintas: {labr[:3]} / {lab40[:3]}")
     check(why and not pg.is_visible("#gaWhy"), "texto sobre el tiempo compartido solo en la vista por 40 min")
-    th = pg.eval_on_selector_all("#gaRankHead th", "ts => ts.map(t => t.textContent)")
     view(pg, "p40")
-    th40 = pg.eval_on_selector_all("#gaRankHead th", "ts => ts.map(t => t.textContent)")
-    check(th != th40 and any("40" in s for s in th40) and not any("40" in s for s in th), f"tabla: columnas {th} / {th40}")
+    check(pg.locator("#gaRank, #gaRankHead").count() == 0, "no contributions table")
 
     # ---------- statistics panel ----------
     def tops(vals, n=3):
@@ -272,9 +272,6 @@ with sync_playwright() as p:
     check("#" in pg.inner_text("#gaDetail") and pg.locator("#gaNet .node.dim").count() > 0, "pasar el ratón: detalle y resaltado")
     check(pg.locator("#gaStSel").count() == 1, "el panel muestra el jugador resaltado")
     pg.evaluate("() => document.querySelector('#gaNet .node').dispatchEvent(new MouseEvent('mouseleave'))")
-    pg.evaluate("() => document.querySelector('#gaRank tr').click()")
-    check(pg.locator("#gaRank tr.sel").count() == 1 and pg.locator("#gaStSel").count() == 1, "clic en la tabla fija el jugador")
-    pg.evaluate("() => document.querySelector('#gaRank tr.sel').click()")
     pg.wait_for_timeout(1500)
     dd = pg.eval_on_selector("#gaNet .node", "g => +g.dataset.d")
     box = pg.locator(f'#gaNet .node[data-d="{dd}"]').bounding_box()

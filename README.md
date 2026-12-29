@@ -43,7 +43,7 @@ requirements.txt  LICENSE  README.md  .gitignore  .nojekyll
 
 ## Regenerating the page
 
-You need the private workbook (`ufsm.xlsx`), the player photographs and the club crest (`logo.png`). None of them is in the repository.
+You need the private workbooks (`ufsm.xlsx` and the per-match exports such as `ufsm_j10.xlsx`), the player photographs and the club crest (`logo.png`). None of them is in the repository.
 
 ```
 pip install -r requirements.txt
@@ -57,10 +57,15 @@ python3 generator/crop_faces.py fotos fotos.json figuras/contact_sheet.jpg \
 # 2. Page: choose a long passphrase and keep it out of the repository.
 export UFSM_PASSWORD='a long passphrase of several words'
 python3 generator/generate_site.py ufsm.xlsx generator/template.html ufsm_senior_2627.html \
-    --fotos fotos.json --logo logo.png
+    --fotos fotos.json --logo logo.png --match ufsm_j10.xlsx \
+    --fcf "resultats/<team page> _ FCF.html"
 ```
 
 Limit: the page precomputes every subset of the jornadas with rotation data (`2^n - 1` combinations), so the generator stops with an error above 8 of them; restrict them with `--jornadas`.
+
+From J10 on, each match comes as its own workbook exported by the IQFUTSAL app. Pass every such file with `--match` (e.g. `--match ufsm_j10.xlsx ufsm_j11.xlsx`); see `docs/methods.md` for how it is read.
+
+The results and fixtures come from the team page on fcf.cat, saved by hand in the browser as "Webpage, Complete" (the HTML file plus its `_files` folder with the crests). Pass the HTML file with `--fcf`. The saved page and its folder hold contact details of club delegates and are ignored by git; only the matches and the club crests go into the encrypted data.
 
 Options: `--jornadas 4 8` restricts the jornadas with rotation data, `--sims 20000` sets the simulated matches per jornada for the null model, and `--datos datos.json` also writes the data in plain text for checking. Do not commit that file.
 
@@ -86,6 +91,8 @@ The tests need the same private data and read its location from environment vari
 The code, documentation and analysis written in this repository by Ivan Casanovas Rodríguez are licensed under [Creative Commons Attribution 4.0 International](LICENSE) (CC BY 4.0). The license does not cover:
 
 - the UNIÓ FS MARTORELL crest embedded in the page, which is a third-party mark;
+- the crests of the other teams in the results section: each crest belongs to its club;
+- the results and fixtures, taken from the Federació Catalana de Futbol website (fcf.cat); this project is not affiliated with the FCF;
 - the players' photographs and names, which are personal data, encrypted in the page and not licensed;
 - the raw data, which is not published.
 

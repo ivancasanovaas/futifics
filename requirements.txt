@@ -3,10 +3,10 @@ numpy
 scipy
 openpyxl
 cryptography
+pillow
 
 # Face crops (generator/crop_faces.py)
 opencv-python
-pillow
 
 # Tests (tests/)
 pytest

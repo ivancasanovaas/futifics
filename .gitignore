@@ -3,6 +3,10 @@
 fotos/
 fotos*.json
 datos*.json
+# fcf.cat pages saved by hand: they include delegates' phone numbers and emails
+*FCF.html
+*FCF_files/
+resultats/
 /*.jpg
 /*.jpeg
 /*.png

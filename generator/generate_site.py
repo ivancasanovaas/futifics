@@ -39,6 +39,8 @@ from itertools import combinations
 import numpy as np
 from scipy.stats import binom
 
+from match_import import load_match
+from fcf_import import load_fcf
 from network_models import build_signed, coinc_summary, simulate_jornada
 
 ap = argparse.ArgumentParser()
@@ -46,6 +48,8 @@ ap.add_argument("excel"); ap.add_argument("plantilla"); ap.add_argument("salida"
 ap.add_argument("--fotos", help="JSON with the face crops (crop_faces.py)")
 ap.add_argument("--logo", required=True, help="club crest (PNG)")
 ap.add_argument("--jornadas", type=int, nargs="+", help="restrict the jornadas with rotations (signed, combos); goals, allJ and ga always carry all of them")
+ap.add_argument("--match", nargs="*", default=[], help="extra matches exported by the IQFUTSAL app (one .xlsx per match), merged as rotation jornadas")
+ap.add_argument("--fcf", help="team page of fcf.cat saved as 'Webpage, Complete' (results, fixtures and crests)")
 ap.add_argument("--sims", type=int, default=20000, help="simulated matches per jornada (coincidence null model)")
 ap.add_argument("--datos", help="also write the data in clear text (JSON), for checking only")
 args = ap.parse_args()
@@ -86,15 +90,19 @@ def fmt(s):
 
 # ---------- roster ----------
 roster_ws = wb["plantilla"]
-assert [c.value for c in roster_ws[1]][:3] == ["DORSAL", "NOMBRE", "APELLIDOS"]
+roster_head = [c.value for c in roster_ws[1]]
+assert roster_head[:3] == ["DORSAL", "NOMBRE", "APELLIDOS"], roster_head
+# optional column POSICIÓN (e.g. "Cierre/Ala"); any other extra column is ignored
+i_pos = next((i for i, h in enumerate(roster_head) if h and str(h).strip().upper() in ("POSICIÓN", "POSICION")), None)
 roster = [r for r in roster_ws.iter_rows(min_row=2, values_only=True) if r[0] is not None]
 firsts = defaultdict(int)
 for r in roster:
     firsts[r[1].strip()] += 1
 players = {}
-for d, n, a in roster:
-    n, a = n.strip(), a.strip()
-    players[d] = {"dorsal": d, "label": n if firsts[n] == 1 else f"{n} {a.split()[0]}", "full": f"{n} {a}"}
+for r in roster:
+    d, n, a = r[0], r[1].strip(), r[2].strip()
+    pos = str(r[i_pos]).strip() if i_pos is not None and r[i_pos] not in (None, "") else None
+    players[d] = {"dorsal": d, "label": n if firsts[n] == 1 else f"{n} {a.split()[0]}", "full": f"{n} {a}", "pos": pos}
 
 
 # ---------- goals ----------
@@ -227,6 +235,20 @@ if "jornadas" in wb.sheetnames:
         info_j[int(row[cj])] = {"dia": dia, "rival": rival}
 else:
     print("warning: no \"jornadas\" sheet; the page will show date and opponent as unavailable")
+# ---------- matches in the IQFUTSAL export format (one workbook per match) ----------
+match_stats = {}
+for path in args.match:
+    mt = load_match(openpyxl.load_workbook(path))
+    num = mt["jornada"]["num"]
+    if num in {jd["num"] for jd in jornadas} or any(g["jornada"] == num for g in goals):
+        sys.exit(f"error: J{num} from {path} is also in the main workbook")
+    jornadas.append(mt["jornada"])
+    goals.extend(mt["goals"])
+    info_j[num] = mt["info"]
+    match_stats[f"J{num}"] = mt["stats"]
+    for n in mt["notes"]:
+        print("note:", n["k"], n["p"])
+jornadas.sort(key=lambda jd: jd["num"])
 all_rot_nums = {jd["num"] for jd in jornadas}   # jornadas with a complete rotation sheet
 if args.jornadas:   # only restricts the rotations; goals and allJ carry every jornada
     jornadas = [jd for jd in jornadas if jd["num"] in args.jornadas]
@@ -259,7 +281,7 @@ assert head[:3] == ["DORSAL", "NOMBRE", "APELLIDOS"], head
 ga_roster = [r for r in ga_roster_ws.iter_rows(min_row=2, values_only=True) if r[0] is not None]
 first_names = Counter(str(r[1]).strip() for r in ga_roster)
 ga_players = []
-for dorsal, nombre, apellidos in ga_roster:
+for dorsal, nombre, apellidos, *_ in ga_roster:
     if nombre != nombre.strip() or apellidos != apellidos.strip():
         ga_issue("spaces", d=dorsal, name=nombre)
     n, a = nombre.strip(), apellidos.strip()
@@ -295,6 +317,10 @@ for i, row in enumerate(ga_ws.iter_rows(min_row=2, values_only=True), start=2):
         rec["minuto"] = int(m)
     records.append(rec)
 
+for g in goals:   # goals for from IQFUTSAL matches (their assists come from an optional hand-filled column)
+    if g.get("fromMatch") and g["tipo"] == "favor":
+        records.append({"gol": g["gol"], "asistencia": g["asistencia"], "assistUnknown": g["assistUnknown"], "jornada": g["jornada"], "half": g["half"],
+                        "clock": f"{g['clock'] // 60}:{g['clock'] % 60:02d}", "minuto": None})
 ga_issues.insert(0, {"k": "asist0", "p": {"sheet": GA_NAME, "n": sum(r["asistencia"] is None for r in records)}})
 active = {r["gol"] for r in records} | {r["asistencia"] for r in records if r["asistencia"]}
 for p in ga_players:
@@ -312,6 +338,8 @@ for jd in jornadas:
     for sg in s["goals"]:                                  # id = index in gj
         src = gj[sg["id"]]
         sg["gol"], sg["asistencia"] = src["gol"], src["asistencia"]
+        if src.get("assistUnknown"):
+            sg["assistUnknown"] = True
     signed[jd["id"]] = s
 
 # ---------- allJ: every known jornada ----------
@@ -376,6 +404,19 @@ for r in range(1, len(jornadas) + 1):
         co = pooled_coinc(ids, sim_by_id)
         combos["+".join(ids)] = {"coinc": co, "pooled": pooled_signed(ids, {(e["i"], e["j"]): e["o"] for e in co["pairs"]})}
 
+# ---------- league results and fixtures (fcf.cat page saved by hand) ----------
+fcf = load_fcf(args.fcf) if args.fcf else None
+if fcf:
+    for m in fcf["matches"]:
+        if m["hs"] is None:
+            continue
+        us, them = (m["hs"], m["as"]) if m["homeUs"] else (m["as"], m["hs"])
+        gf = sum(g["jornada"] == m["j"] and g["tipo"] == "favor" for g in goals)
+        ga = sum(g["jornada"] == m["j"] and g["tipo"] == "contra" for g in goals)
+        # goals against are not recorded for every jornada: only compared when some are
+        if (gf or ga) and (gf != us or (ga and ga != them)):
+            issue("fcfScore", j=m["j"], us=us, them=them, gf=gf, ga=ga)
+
 # ---------- final data ----------
 sin_foto = [d for d in players if str(d) not in PHOTOS]
 if PHOTOS and sin_foto:
@@ -383,7 +424,8 @@ if PHOTOS and sin_foto:
 issue("netExcl", ds=NET_EXCLUDE)
 data = {"players": players, "goals": goals, "jornadas": jornadas, "half": HALF,
         "netExclude": NET_EXCLUDE, "photos": PHOTOS,
-        "signed": signed, "allJ": allJ, "combos": combos, "ga": {"players": ga_players, "records": records}}
+        "signed": signed, "allJ": allJ, "combos": combos, "ga": {"players": ga_players, "records": records},
+        "matchStats": match_stats, "fcf": fcf}
 if args.datos:
     json.dump(data, open(args.datos, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 for nombre, lista in (("rotations", issues), ("assists", ga_issues)):

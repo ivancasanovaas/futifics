@@ -327,11 +327,6 @@ with sync_playwright() as p:
       const s = document.getElementById('tip').innerText; g.dispatchEvent(new MouseEvent('mouseleave')); return s; })()""")
     check("20" in tipn, f"tooltip de nodo con pocos minutos lo avisa: {tipn!r}")
     norm(pg, "raw")
-    # player filter: dims and updates the panel
-    pg.click("#pChips .chip >> nth=0"); pg.wait_for_timeout(200)
-    d = dbg(pg)
-    check(d["stats"].get("sel") and pg.locator("#sgNet g.sg-node.dim").count() > 0, "el filtro de jugadores atenúa nodos y añade su bloque al panel")
-    pg.click("#pAll"); pg.wait_for_timeout(200)
 
     # ---------- 1400 px screenshots, J4+J8 ----------
     def shoot(path):
@@ -348,7 +343,7 @@ with sync_playwright() as p:
     # ---------- tables ----------
     select(pg, ["J2", "J4", "J8"])
     det = pg.evaluate("[...document.querySelectorAll('#sgGoals details')].map(d => [d.dataset.j, d.open])")
-    check(det == [["J2", False], ["J4", False], ["J8", True]], f"un <details> por jornada, la más reciente abierta: {det}")
+    check(det == [["J2", False], ["J4", False], ["J8", False]], f"one <details> per jornada, all closed: {det}")
     check(pg.inner_text("#sgNoRot").count("J2") == 1, f"aviso con las jornadas sin rotaciones: {pg.inner_text('#sgNoRot')!r}")
     check(dbg(pg)["key"] == "J4+J8", "J2 no cambia la clave de la red")
     HEAD = {"ca": ["Part", "Cronòmetre", "Marcador", "Gol", "Assistència", "A pista"],
@@ -378,7 +373,7 @@ with sync_playwright() as p:
     check([r[:2] for r in j4] == [[hl[g["half"] - 1], f"{g['clock'] // 60}:{g['clock'] % 60:02d}"] for g in s4], f"J4: part i crono ({[r[:2] for r in j4]})")
     pg.click('#sgGoals details[data-j="J2"] > summary'); pg.wait_for_timeout(100)
     det = pg.evaluate("[...document.querySelectorAll('#sgGoals details')].map(d => d.open)")
-    check(det == [True, False, True], f"els panells s'obren per separat: {det}")
+    check(det == [True, False, False], f"els panells s'obren per separat: {det}")
 
     # ---------- J2 only: notice, no networks, table ----------
     select(pg, ["J2"])
@@ -404,6 +399,7 @@ with sync_playwright() as p:
     m = b.new_page(viewport={"width": 390, "height": 844})
     m.on("pageerror", lambda e: errs.append(str(e)))
     m.goto("file://" + OUT); m.fill("#pw", PW); m.click("#go"); m.wait_for_timeout(3000)
+    m.click("#jAll"); m.wait_for_timeout(300)   # the page starts with no jornada selected
     for md in ("fa", "net"):
         m.click(f"#sgMode button[data-m='{md}']"); m.wait_for_timeout(200)
         m.locator("#s-signed").scroll_into_view_if_needed(); m.wait_for_timeout(200)
@@ -436,7 +432,7 @@ with sync_playwright() as p:
     check(dbg(v)["negShown"] == [] and v.is_visible("#sgNeg .sg-msg") and not v.is_visible("#sgNeg svg") and v.is_visible("#sgPos svg"),
           "variante J8: capa en contra vacía con texto en vez de red")
     select(v, ["J4"])
-    amb = v.evaluate("""[...document.querySelectorAll('#sgGoals details[data-j="J4"] tbody tr.amb')].map(r => r.cells[5].innerText)""")
+    amb = v.evaluate("""[...document.querySelectorAll('#sgGoals details[data-j="J4"] tbody tr.amb')].map(r => r.cells[5].textContent.trim())""")
     check(len(amb) == 1 and len(amb[0]) > 10, f"variante J4: gol ambiguo con el motivo ({amb})")
     check(set(dbg(v)["negShown"]) == {f"{e['i']}-{e['j']}" for e in V["combos"]["J4"]["pooled"]["neg"]}, "el gol ambiguo no entra en la red")
     check(v.evaluate("[...window.__missing]") == [] and not errs, f"variante sin errores ni claves sin traducción: {errs}")
