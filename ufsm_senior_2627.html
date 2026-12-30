@@ -313,9 +313,6 @@
   .rs-btn.primary { background: var(--on); border-color: var(--on); color: #fff; }
   .rs-btn:disabled { opacity: .4; cursor: default; }
   .rc.w .rc-badge { background: var(--gf); } .rc.d .rc-badge { background: #9aa3b5; } .rc.l .rc-badge { background: var(--on); }
-  #rsFilter { background: var(--panel); }
-  #rsFilter button { padding: 6px 12px; font-weight: 600; }
-  #rsFilter button.on { background: var(--text); color: #fff; }
   .rs-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 22px; align-items: start; }
   .rs-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   @media (max-width: 820px) { .rs-grid { grid-template-columns: minmax(0, 1fr); } }
@@ -326,17 +323,17 @@
   .rc.has { cursor: pointer; }
   .rc.has:hover { box-shadow: 0 4px 16px rgba(24,29,80,.10); }
   .rc.sel { border-color: var(--on); background: #fff5f6; box-shadow: 0 0 0 1px var(--on) inset; }
-  .rc.next { border-color: var(--text); }
+  .rc.next { border-color: var(--club-red); }
   .rc-top { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); margin-bottom: 8px; }
   .rc-j { font-weight: 800; color: var(--text); letter-spacing: .03em; }
   .rc-top > * { white-space: nowrap; flex: none; }
   .rc-top > .rc-date { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .rc-date::first-letter { text-transform: uppercase; }
-  .rc-tag { margin-left: auto; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--club-blue);
+  .rc-tag { margin-left: auto; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--club-red);
     border: 1px solid currentColor; border-radius: 4px; padding: 0 5px; }
   .rc-badge { margin-left: 6px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 5px; display: inline-grid; place-items: center;
     color: #fff; font-size: 11px; font-weight: 800; background: var(--muted); }
-  .rc.next .rc-badge { background: var(--text); }
+  .rc.next .rc-badge { background: var(--club-red); }
   .rc.up:not(.next) .rc-badge { background: transparent; color: var(--muted); border: 1px solid var(--line); }
   .rc-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
   .rc-team { display: flex; align-items: center; gap: 9px; min-width: 0; font-size: 13px; line-height: 1.2; }
@@ -348,7 +345,7 @@
     font-size: 11px; font-weight: 800; }
   .rc-score { display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
   .rc-score b { min-width: 30px; height: 34px; display: grid; place-items: center; border-radius: 7px; background: var(--panel-2); font-size: 19px; font-weight: 800; }
-  .rc-score b.us { background: var(--text); color: #fff; }
+  .rc-score b.us { background: var(--club-red); color: #fff; }
   .rc-score i { color: var(--muted); font-style: normal; }
   .rc-score.vs { color: var(--muted); font-weight: 800; font-size: 13px; letter-spacing: .08em; padding: 0 8px; }
   .rs-src { color: var(--muted); font-size: 11.5px; margin: 10px 0 0; }
@@ -433,9 +430,6 @@
     <p class="lead" data-i18n="rLead"></p>
     <div class="rs-head">
       <div class="rs-sel"><button class="rs-btn primary" id="rsAll" data-i18n="rSelAll"></button><button class="rs-btn" id="rsNone" data-i18n="rSelNone"></button><span class="rs-cnt" id="rsCnt"></span></div>
-      <div class="seg" id="rsFilter" role="group" data-i18n-aria="sR">
-        <button data-f="all" class="on" data-i18n="rAll"></button><button data-f="played" data-i18n="rPlayed"></button><button data-f="up" data-i18n="rUpcoming"></button>
-      </div>
     </div>
     <div class="rs-grid" id="rsGrid"></div>
     <p class="rs-src" data-i18n="rSrc"></p>
@@ -791,7 +785,7 @@ ca: {
   sgMethods: `<b style="color:var(--text)">Com es construeix.</b> Per a cada gol amb part i segon exactes es mira quins cinc jugadors eren a pista. Cada gol suma 1 a les 10 parelles d'aquell quintet. Es sumen totes les jornades seleccionades a dalt que tenen rotacions: <i>w⁺<sub>ij</sub></i> i <i>w⁻<sub>ij</sub></i> són els gols a favor i en contra amb <i>i</i> i <i>j</i> alhora a pista, <i>o<sub>ij</sub></i> els segons que han compartit pista en aquestes jornades, <i>T</i> el temps observat total (sense els trams sense dades) i <i>N</i> els gols no ambigus de cada capa. La xarxa és no dirigida perquè ser junts a pista és simètric. Les dues capes es calculen per separat.<br><br><b style="color:var(--text)">Filtre (vista «A favor | En contra»).</b> Si els gols caiguessin a l'atzar dins del temps jugat, els gols compartits seguirien <code>k_ij ~ Binomial(N, o_ij / T)</code>. El p-valor és unilateral, <code>p = P(X ≥ k_ij)</code>, i l'enllaç es reté si p &lt; α, sense correcció per comparacions múltiples. Amb tan pocs gols per capa la prova té molt poca potència: un enllaç retingut és un indici i no una conclusió, i un enllaç descartat no vol dir que la parella no funcioni. La taxa per 40 min d'una capa és <code>w_ij / o_ij · 2400 s</code>.<br><br><b style="color:var(--text)">Xarxa neta.</b> Per a cada parella que ha estat a pista en algun gol, <code>w_net = w⁺ − w⁻</code>; si la parella no surt en una de les capes, aquella capa hi compta 0. Normalitzat, el valor és <code>(w⁺ − w⁻) · 2400 / o_ij</code>: el +/− de la parella per cada 40 min que han jugat junts. Si <i>o<sub>ij</sub></i> = 0 no hi ha taxa i es mostra «—». El valor de cada jugador és el seu +/− a pista, GF − GC, en brut o per 40 min jugats (<code>· 2400 / segons jugats</code>). Per sota de 20 min (1200 s) un sol gol mou molt la taxa: aquests jugadors surten ratllats a la vista per 40 min i no entren a la classificació, i les parelles amb menys de 20 min junts tampoc no entren a les millors i pitjors parelles per 40 min. La xarxa neta no té cap prova de significació.`,
   s6: `Xarxa de gols i assistències`,
   s6lead: `Xarxa dirigida: cada fletxa va de qui fa l'assistència a qui marca el gol. Segueix el selector de jornades de dalt. La vista en brut compta totes les jornades seleccionades, també les que no tenen rotacions. La vista per 40 min i el fons verd necessiten els minuts a pista, així que només fan servir les jornades seleccionades amb dades de rotacions.`,
-  tocAria: `Índex`, tocR: `Resultats`, rRound1: `Primera volta`, rRound2: `Segona volta`, tocSq: `Plantilla`, sSquad: `Plantilla`, pos_portero: `Porter`, pos_cierre: `Tancament`, pos_ala: `Ala`, pos_pivot: `Pivot`, rSelAll: `Selecciona-les totes`, rSelNone: `Treu la selecció`, rSel0: `Cap jornada seleccionada: toca una targeta amb dades per veure-la a l'anàlisi.`, rSelN: `{n} de {t} jornades seleccionades`, sR: `Resultats i calendari`, rLead: `Lliga Preferent Catalana, BCN Gr.3. Totes les jornades de l'equip; toca les que tenen dades per analitzar-les a la resta de la pàgina.`, rAll: `Totes`, rPlayed: `Jugades`, rUpcoming: `Per jugar`, rWs: `V`, rDs: `E`, rLs: `D`, rWin: `Victòria`, rDraw: `Empat`, rLoss: `Derrota`, rNext: `Pròxim`, rUp: `Per jugar`, rHome: `a casa`, rAway: `a fora`, rData: `Dades`, rClick: `Clic per seleccionar o treure la jornada`, rNone: `Cap partit amb aquest filtre.`, rSrc: `Font: pàgina de l'equip a fcf.cat, desada a mà. Cada escut pertany al seu club.`, toc1: `Estadístiques individuals`, toc2: `Línia temporal`, toc3: `Rotacions i coincidència`,
+  tocAria: `Índex`, tocR: `Resultats`, rRound1: `Primera volta`, rRound2: `Segona volta`, tocSq: `Plantilla`, sSquad: `Plantilla`, pos_portero: `Porter`, pos_cierre: `Tancament`, pos_ala: `Ala`, pos_pivot: `Pivot`, rSelAll: `Selecciona-les totes`, rSelNone: `Treu la selecció`, rSel0: `Cap jornada seleccionada: toca una targeta amb dades per veure-la a l'anàlisi.`, rSelN: `{n} de {t} jornades seleccionades`, sR: `Resultats i calendari`, rLead: `Lliga Preferent Catalana, BCN Gr.3. Totes les jornades de l'equip; toca les que tenen dades per analitzar-les a la resta de la pàgina.`, rWs: `V`, rDs: `E`, rLs: `D`, rWin: `Victòria`, rDraw: `Empat`, rLoss: `Derrota`, rNext: `Pròxim`, rUp: `Per jugar`, rHome: `a casa`, rAway: `a fora`, rData: `Dades`, rClick: `Clic per seleccionar o treure la jornada`, rNone: `Cap partit amb aquest filtre.`, rSrc: `Font: pàgina de l'equip a fcf.cat, desada a mà. Cada escut pertany al seu club.`, toc1: `Estadístiques individuals`, toc2: `Línia temporal`, toc3: `Rotacions i coincidència`,
   toc4: `Gols i assistències`,
   ga_sub: `{g} gols · {j}`,
   ga_svgAria: `Xarxa dirigida assistent → golejador`,
@@ -1024,7 +1018,7 @@ es: {
   sgMethods: `<b style="color:var(--text)">Cómo se construye.</b> Para cada gol con parte y segundo exactos se mira qué cinco jugadores estaban en pista. Cada gol suma 1 a las 10 parejas de ese quinteto. Se suman todas las jornadas seleccionadas arriba que tienen rotaciones: <i>w⁺<sub>ij</sub></i> y <i>w⁻<sub>ij</sub></i> son los goles a favor y en contra con <i>i</i> y <i>j</i> a la vez en pista, <i>o<sub>ij</sub></i> los segundos que han compartido pista en esas jornadas, <i>T</i> el tiempo observado total (sin los tramos sin datos) y <i>N</i> los goles no ambiguos de cada capa. La red es no dirigida porque estar juntos en pista es simétrico. Las dos capas se calculan por separado.<br><br><b style="color:var(--text)">Filtro (vista «A favor | En contra»).</b> Si los goles cayeran al azar dentro del tiempo jugado, los goles compartidos seguirían <code>k_ij ~ Binomial(N, o_ij / T)</code>. El p-valor es unilateral, <code>p = P(X ≥ k_ij)</code>, y el enlace se retiene si p &lt; α, sin corrección por comparaciones múltiples. Con tan pocos goles por capa la prueba tiene muy poca potencia: un enlace retenido es un indicio y no una conclusión, y un enlace descartado no quiere decir que la pareja no funcione. La tasa por 40 min de una capa es <code>w_ij / o_ij · 2400 s</code>.<br><br><b style="color:var(--text)">Red neta.</b> Para cada pareja que ha estado en pista en algún gol, <code>w_net = w⁺ − w⁻</code>; si la pareja no aparece en una de las capas, esa capa cuenta 0. Normalizado, el valor es <code>(w⁺ − w⁻) · 2400 / o_ij</code>: el +/− de la pareja por cada 40 min que han jugado juntos. Si <i>o<sub>ij</sub></i> = 0 no hay tasa y se muestra «—». El valor de cada jugador es su +/− en pista, GF − GC, en bruto o por 40 min jugados (<code>· 2400 / segundos jugados</code>). Por debajo de 20 min (1200 s) un solo gol mueve mucho la tasa: esos jugadores salen rayados en la vista por 40 min y no entran en la clasificación, y las parejas con menos de 20 min juntos tampoco entran en las mejores y peores parejas por 40 min. La red neta no tiene ninguna prueba de significación.`,
   s6: `Red de goles y asistencias`,
   s6lead: `Red dirigida: cada flecha va de quien da la asistencia a quien marca el gol. Sigue el selector de jornadas de arriba. La vista en bruto cuenta todas las jornadas seleccionadas, también las que no tienen rotaciones. La vista por 40 min y el fondo verde necesitan los minutos en pista, así que solo usan las jornadas seleccionadas con datos de rotaciones.`,
-  tocAria: `Índice`, tocR: `Resultados`, rRound1: `Primera vuelta`, rRound2: `Segunda vuelta`, tocSq: `Plantilla`, sSquad: `Plantilla`, pos_portero: `Portero`, pos_cierre: `Cierre`, pos_ala: `Ala`, pos_pivot: `Pívot`, rSelAll: `Seleccionarlas todas`, rSelNone: `Quitar la selección`, rSel0: `Ninguna jornada seleccionada: toca una tarjeta con datos para verla en el análisis.`, rSelN: `{n} de {t} jornadas seleccionadas`, sR: `Resultados y calendario`, rLead: `Lliga Preferent Catalana, BCN Gr.3. Todas las jornadas del equipo; toca las que tienen datos para analizarlas en el resto de la página.`, rAll: `Todas`, rPlayed: `Jugadas`, rUpcoming: `Por jugar`, rWs: `V`, rDs: `E`, rLs: `D`, rWin: `Victoria`, rDraw: `Empate`, rLoss: `Derrota`, rNext: `Próximo`, rUp: `Por jugar`, rHome: `en casa`, rAway: `fuera`, rData: `Datos`, rClick: `Clic para seleccionar o quitar la jornada`, rNone: `Ningún partido con este filtro.`, rSrc: `Fuente: página del equipo en fcf.cat, guardada a mano. Cada escudo pertenece a su club.`, toc1: `Estadísticas individuales`, toc2: `Línea temporal`, toc3: `Rotaciones y coincidencia`,
+  tocAria: `Índice`, tocR: `Resultados`, rRound1: `Primera vuelta`, rRound2: `Segunda vuelta`, tocSq: `Plantilla`, sSquad: `Plantilla`, pos_portero: `Portero`, pos_cierre: `Cierre`, pos_ala: `Ala`, pos_pivot: `Pívot`, rSelAll: `Seleccionarlas todas`, rSelNone: `Quitar la selección`, rSel0: `Ninguna jornada seleccionada: toca una tarjeta con datos para verla en el análisis.`, rSelN: `{n} de {t} jornadas seleccionadas`, sR: `Resultados y calendario`, rLead: `Lliga Preferent Catalana, BCN Gr.3. Todas las jornadas del equipo; toca las que tienen datos para analizarlas en el resto de la página.`, rWs: `V`, rDs: `E`, rLs: `D`, rWin: `Victoria`, rDraw: `Empate`, rLoss: `Derrota`, rNext: `Próximo`, rUp: `Por jugar`, rHome: `en casa`, rAway: `fuera`, rData: `Datos`, rClick: `Clic para seleccionar o quitar la jornada`, rNone: `Ningún partido con este filtro.`, rSrc: `Fuente: página del equipo en fcf.cat, guardada a mano. Cada escudo pertenece a su club.`, toc1: `Estadísticas individuales`, toc2: `Línea temporal`, toc3: `Rotaciones y coincidencia`,
   toc4: `Goles y asistencias`,
   ga_sub: `{g} goles · {j}`,
   ga_svgAria: `Red dirigida asistente → goleador`,
@@ -1257,7 +1251,7 @@ en: {
   sgMethods: `<b style="color:var(--text)">How it is built.</b> For each goal with an exact half and second, we look up the five players on court. Each goal adds 1 to the 10 pairs in that lineup. Every matchday selected above that has rotation data is summed: <i>w⁺<sub>ij</sub></i> and <i>w⁻<sub>ij</sub></i> are the goals for and against with <i>i</i> and <i>j</i> on court together, <i>o<sub>ij</sub></i> the seconds they shared the court in those matchdays, <i>T</i> the total observed time (excluding stretches with no data) and <i>N</i> the non-ambiguous goals in each layer. The network is undirected because being on court together is symmetric. The two layers are computed separately.<br><br><b style="color:var(--text)">Filter (“For | Against” view).</b> If goals fell at random within the time played, shared goals would follow <code>k_ij ~ Binomial(N, o_ij / T)</code>. The p-value is one-sided, <code>p = P(X ≥ k_ij)</code>, and a link is kept if p &lt; α, with no correction for multiple comparisons. With so few goals per layer the test has very little power: a kept link is a hint, not a conclusion, and a dropped link does not mean the pair does not work. The per-40 rate of a layer is <code>w_ij / o_ij · 2400 s</code>.<br><br><b style="color:var(--text)">Net network.</b> For each pair that was on court for at least one goal, <code>w_net = w⁺ − w⁻</code>; if the pair is missing from one layer, that layer counts as 0. Normalized, the value is <code>(w⁺ − w⁻) · 2400 / o_ij</code>: the pair's +/− per 40 min played together. If <i>o<sub>ij</sub></i> = 0 there is no rate and “—” is shown. Each player's value is their on-court +/−, GF − GA, raw or per 40 min played (<code>· 2400 / seconds played</code>). Under 20 min (1200 s) a single goal moves the rate a lot: those players are hatched in the per-40 view and left out of the ranking, and pairs with under 20 min together are also left out of the best and worst pairs per 40 min. The net network has no significance test.`,
   s6: `Goals and assists network`,
   s6lead: `Directed network: each arrow goes from the player who gives the assist to the one who scores. It follows the matchday selector at the top. The raw view counts every selected matchday, including those without rotation data. The per-40-minute view and the green background need minutes on court, so they only use the selected matchdays that have rotation data.`,
-  tocAria: `Contents`, tocR: `Results`, rRound1: `First round`, rRound2: `Second round`, tocSq: `Squad`, sSquad: `Squad`, pos_portero: `Goalkeeper`, pos_cierre: `Defender`, pos_ala: `Winger`, pos_pivot: `Pivot`, rSelAll: `Select all`, rSelNone: `Clear selection`, rSel0: `No matchday selected: tap a card with data to see it in the analysis.`, rSelN: `{n} of {t} matchdays selected`, sR: `Results and fixtures`, rLead: `Lliga Preferent Catalana, BCN Gr.3. Every matchday of the team; tap those with data to analyse them in the rest of the page.`, rAll: `All`, rPlayed: `Played`, rUpcoming: `To play`, rWs: `W`, rDs: `D`, rLs: `L`, rWin: `Win`, rDraw: `Draw`, rLoss: `Loss`, rNext: `Next`, rUp: `To play`, rHome: `home`, rAway: `away`, rData: `Data`, rClick: `Click to add or remove this matchday`, rNone: `No matches with this filter.`, rSrc: `Source: the team page on fcf.cat, saved by hand. Each crest belongs to its club.`, toc1: `Individual stats`, toc2: `Match timeline`, toc3: `Rotations and overlap`,
+  tocAria: `Contents`, tocR: `Results`, rRound1: `First round`, rRound2: `Second round`, tocSq: `Squad`, sSquad: `Squad`, pos_portero: `Goalkeeper`, pos_cierre: `Defender`, pos_ala: `Winger`, pos_pivot: `Pivot`, rSelAll: `Select all`, rSelNone: `Clear selection`, rSel0: `No matchday selected: tap a card with data to see it in the analysis.`, rSelN: `{n} of {t} matchdays selected`, sR: `Results and fixtures`, rLead: `Lliga Preferent Catalana, BCN Gr.3. Every matchday of the team; tap those with data to analyse them in the rest of the page.`, rWs: `W`, rDs: `D`, rLs: `L`, rWin: `Win`, rDraw: `Draw`, rLoss: `Loss`, rNext: `Next`, rUp: `To play`, rHome: `home`, rAway: `away`, rData: `Data`, rClick: `Click to add or remove this matchday`, rNone: `No matches with this filter.`, rSrc: `Source: the team page on fcf.cat, saved by hand. Each crest belongs to its club.`, toc1: `Individual stats`, toc2: `Match timeline`, toc3: `Rotations and overlap`,
   toc4: `Goals and assists`,
   ga_sub: `{g} goals · {j}`,
   ga_svgAria: `Directed network assister → scorer`,
@@ -1481,14 +1475,8 @@ function drawSquad() {
 }
 
 // ---------- results and fixtures (fcf.cat team page saved by hand) ----------
-let rsFilter = "all";
 document.getElementById("rsAll").onclick = () => { ALLJ.forEach(j => selJ.add(j.id)); refresh(); };
 document.getElementById("rsNone").onclick = () => { selJ.clear(); refresh(); };
-document.querySelectorAll("#rsFilter button").forEach(b => b.onclick = () => {
-  rsFilter = b.dataset.f;
-  document.querySelectorAll("#rsFilter button").forEach(x => x.classList.toggle("on", x === b));
-  drawResults();
-});
 function drawResults() {
   const F = DATA.fcf, sec = document.getElementById("s-results");
   sec.hidden = !F; document.querySelector('#toc a[href="#s-results"]').hidden = !F;
@@ -1506,7 +1494,7 @@ function drawResults() {
   const crest = name => F.crests[name] ? `<img class="rc-crest" src="${F.crests[name]}" alt="" loading="lazy">`
     : `<span class="rc-ini" aria-hidden="true">${esc(name.replace(/[^A-Za-zÀ-ÿ ]/g, "").split(/\s+/).filter(w => w.length > 2).slice(0, 2).map(w => w[0]).join(""))}</span>`;
   const ids = new Set(ALLJ.map(j => j.id)), next = F.matches.find(m => m.hs == null);
-  const shown = F.matches.filter(m => rsFilter === "all" || (rsFilter === "played") === (m.hs != null));
+  const shown = F.matches;
   const grid = document.getElementById("rsGrid");
   const card = m => {
     const o = res(m), id = "J" + m.j, has = ids.has(id);
